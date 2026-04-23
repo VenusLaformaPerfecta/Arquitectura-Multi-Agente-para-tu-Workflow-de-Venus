@@ -1,0 +1,54 @@
+
+El problema es claro: DeepSeek está saturado con ~18 tools + un system prompt gigante. La solución es dividir responsabilidades en sub-agentes especializados, cada uno con su propio LLM y pocas tools.
+Aquí el diseño que te propongo:
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.25s;
+    animation-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
+  }
+VvisualizeVvisualize show_widget
+Cómo implementarlo en n8n
+La idea central es convertir cada sub-agente en un workflow separado, que el orquestador llama como toolWorkflow, igual a como ya tienes los productos. Así cada LLM carga mucho menos.
+Lo que hace cada pieza:
+Orquestador — system prompt cortísimo, solo 3 tools (los 3 sub-agentes). Su único trabajo es leer el mensaje, detectar la intención, y delegar. Sin tools de producto, sin Supabase, sin fotos.
+Sub-agente 1 (Catálogo) — recibe la intención del orquestador + el mensaje original. Tiene las 11 tools de producto actuales. Su system prompt solo habla de mostrar productos, pasos 1 y 2.
+Sub-agente 2 (Pedidos) — recibe los datos del pedido ya confirmados. Solo 3 tools: Supabase, Google Sheets, Gmail. System prompt enfocado en pasos 6 y 7 (captura de datos y registro).
+Sub-agente 3 (Multimedia) — recibe la solicitud de foto. Solo las 6 tools de fotos/promos. System prompt de una línea.
+
+Pasos concretos para implementarlo
+Paso 1 — Crea 3 workflows nuevos (uno por sub-agente), cada uno con su propio AI Agent node + DeepSeek + memory + tools correspondientes.
+Paso 2 — En el orquestador, reemplaza todas las tools actuales por 3 toolWorkflow nodes que llaman a esos workflows. El system prompt del orquestador queda así de simple:
+Eres un router. Analiza el mensaje y llama a:
+- Call_Agente_Catalogo: si el usuario pregunta por productos, categorías, tallas, colores o fotos
+- Call_Agente_Pedidos: si hay que registrar datos de envío o guardar un pedido  
+- Call_Agente_Multimedia: si el usuario pide fotos reales, de bodega o promociones
+Devuelve exactamente lo que te responde el sub-agente, sin modificar.
+Paso 3 — Pasa el contexto al sub-agente a través del campo query del toolWorkflow. Envía el mensaje completo + sessionId + es_primera_vez + fechaHora para que el sub-agente tenga todo el contexto.
+Paso 4 — Memoria compartida: usa la misma tabla de Postgres (agente_venus_comercial) con el mismo session_id en todos los agentes. Así el sub-agente 2 sabe qué producto eligió el cliente aunque lo haya manejado el sub-agente 1.
+
+Ventaja inmediata
+El orquestador pasa de ~18 tools + 4.000 palabras de system prompt a 3 tools + ~50 palabras. DeepSeek puede con eso sin problemas. Cada sub-agente tiene máximo 11 tools y un prompt enfocado, lo cual también está dentro de sus capacidades. ¿Quieres que te redacte el system prompt exacto de cada sub-agente?
+
+
+deseo que sigas el hilo de la conversacion que tenia con una ia y que termines su cometido : te adjunto los archivos que estamos hablando y quiero que me hagas todos los nuevos workflows todos para subir a n8n y n perder tiempo en construccion ..olo quiero crear mis cerdenciales y listo
+
+
+Read pasted-text.txtRead SQL fileRead workflow part 2Found toolsFound Supabase toolsFound node typesFound tool nodesSearched tool nodesRead toolWorkflowsRead remaining workflowsPerfecto, ya entendí completamente el contexto. Voy a crear los 4 workflows JSON listos para importar a n8n:
+
+1. **Orquestador** (nuevo, con solo 3 tools)
+2. **Agente Catálogo** (11 tools de productos)
+3. **Agente Pedidos** (Supabase + Sheets + Gmail)
+4. **Agente Multimedia** (6 tools de fotos/promos)
+
+
+Voy a crear una página simple para que descargues los 4 archivos JSON.
+
+Created directoryAhora voy a crear los 4 archivos JSON de workflows. Empezaré con los 3 sub-agentes y luego el orquestador.
+
+Wrote Agente CatalogoWrote Agente PedidosWrote Agente MultimediaAhora el orquestador — con solo 3 toolWorkflow (uno por sub-agente):
+
+Wrote OrquestadorAhora creo la página de descarga para que descargues los 4 archivos con un solo clic:
+
+Read layoutUpdated layout
+https://v0.app/chat/workflow-and-prompt-troubleshooting-vJwCPNuG7Tk?ref=TO6NR9
